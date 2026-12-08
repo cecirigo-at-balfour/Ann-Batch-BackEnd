@@ -12,8 +12,10 @@ namespace Service.Ann.Batch.Api.Features.Batch;
 
 #region COMMAND
 
-public record GetBatchFilesCommand(string Fo)
-    : IRequest<SuccessResponse<string>>;
+public record GetBatchFilesCommand(
+    string Fo,
+    int FoLineNum
+) : IRequest<SuccessResponse<string>>;
 
 #endregion
 
@@ -25,7 +27,12 @@ public sealed class GetBatchFilesValidator
     public GetBatchFilesValidator()
     {
         RuleFor(x => x.Fo)
-            .NotEmpty();
+            .NotEmpty()
+            .WithMessage("FO is required.");
+
+        RuleFor(x => x.FoLineNum)
+            .GreaterThan(0)
+            .WithMessage("FoLineNum is required.");
     }
 }
 
@@ -67,29 +74,47 @@ public sealed class GetBatchFilesHandler(
         GetBatchFilesCommand request,
         CancellationToken ct)
     {
+        var fo = request.Fo.Trim();
+
         var entity = await dbContext.Batches
-           .FirstOrDefaultAsync(x => x.Fo == request.Fo, ct);
+            .AsTracking()
+            .FirstOrDefaultAsync(
+                x => x.Fo == fo && x.FoLineNum == request.FoLineNum,
+                ct);
 
         if (entity is null)
-            throw new Exception("FO not found");
+            throw new Exception($"Batch not found for FO {fo} and FoLineNum {request.FoLineNum}");
 
         var (files, date) = fileResolverService.ResolveFiles(entity.Fo, entity.Item);
+
+        if (string.IsNullOrWhiteSpace(files))
+        {
+            logger.LogInformation(
+                "No files were found for FO {Fo} and FoLineNum {FoLineNum}",
+                fo,
+                request.FoLineNum);
+
+            return new SuccessResponse<string>(
+                "No files were found",
+                "No files were found");
+        }
 
         Console.WriteLine(files);
         entity.Files = files;
         entity.FilesDate = date;
 
-        dbContext.Batches.Update(entity);
         var rows = await dbContext.SaveChangesAsync(ct);
 
         Console.WriteLine($"Rows affected: {rows}");
 
         logger.LogInformation(
-            "Files updated for FO {Fo}",
-            request.Fo);
+            "Files updated for FO {Fo} and FoLineNum {FoLineNum} (Id: {Id})",
+            fo,
+            request.FoLineNum,
+            entity.Id);
 
         return new SuccessResponse<string>(
-            "Success",
+            files,
             "Files updated successfully");
     }
        

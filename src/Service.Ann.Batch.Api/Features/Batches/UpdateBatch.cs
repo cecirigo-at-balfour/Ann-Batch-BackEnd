@@ -14,8 +14,11 @@ public record UpdateBatchCommand(
     Guid Id,
     DateTime BatchDate,
     string Fo,
+    int? FoLineNum,
     string Item,
+    string? ItemBaan,
     string School,
+    decimal? SchoolNum,
     string StudentName,
     string? StudentLastName,
     string? Sr,
@@ -42,7 +45,10 @@ public record UpdateBatchCommand(
     DateTime? FilesDate,
     string? Priority,
     string? Status,
-    int? Quantity
+    int? Quantity,
+    string? Comments,
+    string? Responsible,
+    string? Problem
 ) : IRequest<bool>;
 
 #endregion
@@ -117,8 +123,14 @@ public class UpdateBatchHandler(
 
         batch.BatchDate = request.BatchDate;
         batch.Fo = request.Fo;
+        if (request.FoLineNum.HasValue)
+            batch.FoLineNum = request.FoLineNum;
         batch.Item = request.Item;
+        if (request.ItemBaan is not null)
+            batch.ItemBaan = request.ItemBaan;
         batch.School = request.School;
+        if (request.SchoolNum.HasValue)
+            batch.SchoolNum = request.SchoolNum;
         batch.StudentName = request.StudentName;
         batch.StudentLastName = request.StudentLastName;
         batch.Sr = request.Sr;       
@@ -151,6 +163,9 @@ public class UpdateBatchHandler(
         batch.Priority = request.Priority;
         batch.Status = request.Status;
         batch.Quantity = request.Quantity;
+        batch.Comments = request.Comments;
+        batch.Responsible = request.Responsible;
+        batch.Problem = request.Problem;
         await context.SaveChangesAsync(ct);
 
         return true;

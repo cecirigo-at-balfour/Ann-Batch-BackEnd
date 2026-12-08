@@ -3,7 +3,9 @@
 namespace Service.Ann.Batch.Api.Domain.Dtos.As400;
 public class ShippingDto
 {
-  
+    [JsonPropertyName("foOrder")]
+    public decimal? FoOrder { get; set; }
+
     [JsonPropertyName("itemCode")]
     public string ItemCode { get; set; } = "";
 
@@ -18,6 +20,9 @@ public class ShippingDto
 
     [JsonPropertyName("schoolName")]
     public string SchoolName { get; set; } = "";
+
+    [JsonPropertyName("schoolNum")]
+    public decimal? SchoolNum { get; set; }
 
     [JsonPropertyName("addressName")]
     public string AddressName { get; set; } = "";
@@ -48,4 +53,13 @@ public class ShippingDto
 
     [JsonPropertyName("shippingDt")]
     public DateTime? ShippingDt { get; set; }
+
+    [JsonPropertyName("foLineQuantity")]
+    public int? FoLineQuantity { get; set; }
+
+    [JsonPropertyName("foLineNum")]
+    public int? FoLineNum { get; set; }
+
+    [JsonPropertyName("foLineSeq")]
+    public int? FoLineSeq { get; set; }
 }

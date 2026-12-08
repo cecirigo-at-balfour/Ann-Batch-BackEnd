@@ -4,12 +4,14 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Service.Ann.Batch.Api.Application.Wrappers;
+using Service.Ann.Batch.Api.Common.Helpers;
 using Service.Ann.Batch.Api.Common.Settings;
 using Service.Ann.Batch.Api.Domain.Dtos.Baan;
 using Service.Ann.Batch.Api.Domain.Entities;
 using Service.Ann.Batch.Api.Infrastructure.DataAccess.Baan;
 using Service.Ann.Batch.Api.Infrastructure.Persistence;
 using Service.Ann.Batch.Api.Infrastructure.Services;
+using System.Globalization;
 
 namespace Service.Ann.Batch.Api.Features.Batches;
 
@@ -122,11 +124,21 @@ public sealed class ProcessBatchFromCsvHandler(
 
             int foIndex = Array.FindIndex(headers,
                 h => h.Trim().Equals("FO Number", StringComparison.OrdinalIgnoreCase));
+
             int qtyIndex = Array.FindIndex(headers,
                 h => h.Trim().Equals("Quantity", StringComparison.OrdinalIgnoreCase));
 
+            int iTypeIndex = Array.FindIndex(headers,
+                h => h.Trim().Equals("Item Type", StringComparison.OrdinalIgnoreCase));
+
+           int orDateIndex = Array.FindIndex(headers,
+               h => h.Trim().Equals("Order Date", StringComparison.OrdinalIgnoreCase));
+
             if (foIndex == -1)
                 throw new Exception("Column 'FO Number' not found in CSV.");
+
+            if (qtyIndex == -1)
+                throw new Exception("Column 'Quantity' not found in CSV.");
 
             while (!reader.EndOfStream)
             {
@@ -136,12 +148,35 @@ public sealed class ProcessBatchFromCsvHandler(
                     continue;
 
                 var columns = line.Split(',');
+                if (columns.Length <= Math.Max(foIndex, qtyIndex))
+                    continue;
 
                 if (columns.Length <= foIndex)
                     continue;
 
                 string rawFo = columns[foIndex].Trim();
-                string fo = rawFo.Split('-')[0];
+                var foParts = rawFo.Split('-');
+                string fo = foParts[0];
+                string itemType = null;
+                string item_baan = null;
+                if (iTypeIndex != -1) {
+                   itemType = columns[4];
+                   item_baan = ItemTypeMapper.GetDescription(itemType);
+                }
+
+                DateTime? bookDate = null;
+                if (orDateIndex != -1 && orDateIndex < columns.Length)
+                {
+                    var rawOrderDate = columns[orDateIndex].Trim().Trim('"');
+                    if (DateTime.TryParse(rawOrderDate, CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedOrderDate) ||
+                        DateTime.TryParse(rawOrderDate, out parsedOrderDate))
+                    {
+                        bookDate = parsedOrderDate.Date;
+                    }
+                }
+
+                int foline = foParts.Length > 1 && int.TryParse(foParts[1], out var parsedLine) ? parsedLine : 0;
+                var po = columns[0].Trim();
 
                 if (fo.Length > 7)
                     fo = fo.Substring(0, 7);
@@ -149,20 +184,26 @@ public sealed class ProcessBatchFromCsvHandler(
                 if (string.IsNullOrWhiteSpace(fo))
                     break;
 
-                var quantity = int.Parse(columns[3]);
+                if (!int.TryParse(columns[qtyIndex], out var quantity))
+                    continue;
 
                 var entity = await dbContext.Batches
                     .AsTracking()
                     .FirstOrDefaultAsync(
-                        x => x.Fo == fo,
+                        x => x.Fo == fo && x.FoLineNum == foline,
                         ct);
 
                 // ✅ SI EXISTE ACTUALIZAR
                 if (entity is not null)
                 {
                     entity.Quantity = quantity;
+                    entity.FoLineNum = foline;
+                    entity.Po = po;
+                    entity.ItemBaan = item_baan;
                     entity.Status = "Batched";
                     entity.BatchDate = request.BatchDate;
+                    if (bookDate.HasValue)
+                        entity.BookDate = bookDate;
                     entity.ModifiedAt = DateTime.UtcNow;
                     updated++;
                     continue;
@@ -171,14 +212,20 @@ public sealed class ProcessBatchFromCsvHandler(
                 // ✅ SI NO EXISTE CREAR
                 var dto = await baanRepository.GetBatchDataAsync(
                     fo,
+                    foline,
                     ct);
 
                 entity = mapper.Map<BatchEntity>(dto);
 
                 entity.Fo = fo;
+                entity.FoLineNum = foline;
+                entity.Po = po;
+                entity.ItemBaan = item_baan;
                 entity.Quantity = quantity;
                 entity.Status = "Batched";
                 entity.BatchDate = request.BatchDate;
+                if (bookDate.HasValue)
+                    entity.BookDate = bookDate;
 
                 entity.Uuid = await ResolveUuidAsync(
                     entity.Magento,

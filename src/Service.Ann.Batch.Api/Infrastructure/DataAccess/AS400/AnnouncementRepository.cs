@@ -282,7 +282,7 @@ public sealed class AnnouncementRepository : IAnnouncementRepository
             PaymentTerm = r.IsDBNull(r.GetOrdinal("Payment_Term")) ? "" : r.GetValue(r.GetOrdinal("Payment_Term")).ToString()!.Trim(),
             Surrogate = Convert.ToDecimal(r.GetValue(r.GetOrdinal("Surrogate"))),
             SchoolState = r.IsDBNull(r.GetOrdinal("School_State")) ? "" : r.GetValue(r.GetOrdinal("School_State")).ToString()!.Trim(),
-            SchoolNum = r.IsDBNull(r.GetOrdinal("School_Num")) ? "" : r.GetValue(r.GetOrdinal("School_Num")).ToString()!.Trim(),
+            SchoolNum = Convert.ToDecimal(r.GetValue(r.GetOrdinal("School_Num"))),
             SellingStore = r.IsDBNull(r.GetOrdinal("Selling_Store")) ? "" : r.GetValue(r.GetOrdinal("Selling_Store")).ToString()!.Trim(),
             SellingLn = Convert.ToDecimal(r.GetValue(r.GetOrdinal("Selling_LN"))),
             BillingStore = r.IsDBNull(r.GetOrdinal("Billing_Store")) ? "" : r.GetValue(r.GetOrdinal("Billing_Store")).ToString()!.Trim(),

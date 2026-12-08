@@ -112,7 +112,7 @@ public sealed class ExportBatchesCsvHandler(
 
             if (!string.IsNullOrWhiteSpace(request.Fo))
                 query = query.Where(x =>
-                    x.Fo == request.Fo);
+                    x.Fo.Contains(request.Fo));
 
             if (!string.IsNullOrWhiteSpace(request.ShipTracking))
                 query = query.Where(x =>
@@ -142,7 +142,7 @@ public sealed class ExportBatchesCsvHandler(
 
             if (!string.IsNullOrWhiteSpace(request.Item))
                 query = query.Where(x =>
-                    x.Item == request.Item);
+                    x.Item.Contains(request.Item));
 
             var data = await query
                 .OrderByDescending(x => x.BatchDate)
@@ -151,7 +151,7 @@ public sealed class ExportBatchesCsvHandler(
             var csv = new StringBuilder();
 
             csv.AppendLine(
-                "Date,BatchDate,Fo,Status,Item,Quantity,Files,FilesDate,Sr,Approved,App Date,School,StudentName,Magento,Po,ShipTracking,Uuid");
+                "Date,BatchDate,Fo,FoLineNum,Status,Item,Quantity,Files,FilesDate,Sr,Approved,App Date,School,SchoolNum,StudentName,Magento,Po,ShipTracking,Uuid,Problem,Responsible,Comments");
 
             foreach (var itemRow in data)
             {
@@ -159,6 +159,7 @@ public sealed class ExportBatchesCsvHandler(
                     $"{itemRow.BookDate:yyyy-MM-dd}," +
                     $"{itemRow.BatchDate:yyyy-MM-dd}," +
                     $"\"{CsvValue(itemRow.Fo)}\"," +
+                    $"{itemRow.FoLineNum}," +
                     $"\"{CsvValue(itemRow.Status)}\"," +
                     $"\"{CsvValue(itemRow.Item)}\"," +
                     $"{itemRow.Quantity}," +
@@ -168,11 +169,16 @@ public sealed class ExportBatchesCsvHandler(
                     $"{itemRow.Srapproved}," +
                     $"{itemRow.Srapprdate:yyyy-MM-dd}," +
                     $"\"{CsvValue(itemRow.School)}\"," +
+                    $"{itemRow.SchoolNum}," +
                     $"\"{CsvValue(itemRow.StudentName)}\"," +
                     $"\"{CsvValue(itemRow.Magento)}\"," +
                     $"\"{CsvValue(itemRow.Po)}\"," +
                     $"\"{CsvValue(itemRow.ShipTracking)}\"," +
-                    $"\"{CsvValue(itemRow.Uuid)}\"");
+                    $"\"{CsvValue(itemRow.Uuid)}\"," +
+                    $"\"{CsvValue(itemRow.Problem)}\"," +
+                    $"\"{CsvValue(itemRow.Responsible)}\"," +
+                    $"\"{CsvValue(itemRow.Comments)}\"");
+
             }
 
             return Encoding.UTF8.GetBytes(

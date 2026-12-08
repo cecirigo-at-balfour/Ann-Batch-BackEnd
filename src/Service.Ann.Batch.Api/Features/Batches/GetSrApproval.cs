@@ -1,4 +1,4 @@
-﻿using Dapper;
+using Dapper;
 using FluentValidation;
 using MediatR;
 using Microsoft.AspNetCore.Mvc;
@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Oracle.ManagedDataAccess.Client;
 using Service.Ann.Batch.Api.Application.Wrappers;
 using Service.Ann.Batch.Api.Infrastructure.Persistence;
+using System.Globalization;
 
 namespace Service.Ann.Batch.Api.Features.Batches;
 
@@ -13,14 +14,13 @@ namespace Service.Ann.Batch.Api.Features.Batches;
 public class SyncSrApprovalResponse
 {
     public bool? Appr { get; set; }
+    public DateTime? Date { get; set; }
     public string Msg { get; set; } = "";
 }
-
 #region COMMAND
 
 public record SyncSrApprovalCommand(
-    string Sr,
-    bool Appr
+    string Sr
 ) : IRequest<SuccessResponse<SyncSrApprovalResponse>>;
 
 #endregion
@@ -74,6 +74,12 @@ public sealed class SyncSrApprovalHandler(
     ILogger<SyncSrApprovalHandler> logger)
     : IRequestHandler<SyncSrApprovalCommand, SuccessResponse<SyncSrApprovalResponse>>
 {
+    private sealed class OracleApprovalResult
+    {
+        public int? APPR { get; set; }
+        public string? SRAPPDATE { get; set; }
+    }
+
     public async Task<SuccessResponse<SyncSrApprovalResponse>> Handle(
         SyncSrApprovalCommand request,
         CancellationToken ct)
@@ -88,49 +94,66 @@ public sealed class SyncSrApprovalHandler(
                 new OracleConnection(connectionString);
 
             const string sql = @"
-                SELECT T$APPR
+                SELECT
+                    T$APPR AS APPR,
+                    TO_CHAR(T$DATE, 'YYYY-MM-DD') AS SRAPPDATE
                 FROM TRITON.TTMXCH401100
-                WHERE T$SRNO = :sr
+                WHERE TRIM(T$SRNO) = :sr
             ";
 
-            var approval =
-                await connection.QueryFirstOrDefaultAsync<string>(
+            var oracle =
+                await connection.QueryFirstOrDefaultAsync<OracleApprovalResult>(
                     sql,
-                    new { sr = request.Sr });
+                    new { sr = request.Sr.Trim() });
 
-            if (string.IsNullOrWhiteSpace(approval))
+            if (oracle is null)
             {
                 return new SuccessResponse<SyncSrApprovalResponse>(
-                    new SyncSrApprovalResponse { Appr = null, Msg = $"SR {request.Sr} not found" });
+                    new SyncSrApprovalResponse
+                    {
+                        Appr = null,
+                        Date = null,
+                        Msg = $"SR {request.Sr} not found"
+                    });
             }
 
-            bool oracleApproved = approval == "1";
-
-            if (!request.Appr && oracleApproved)
+            DateTime? parsedDate = null;
+            if (!string.IsNullOrWhiteSpace(oracle.SRAPPDATE) &&
+                DateTime.TryParseExact(
+                    oracle.SRAPPDATE,
+                    "yyyy-MM-dd",
+                    CultureInfo.InvariantCulture,
+                    DateTimeStyles.None,
+                    out var dt) &&
+                dt.Year is > 1900 and < 9999)
             {
-                var batches = await dbContext.Batches
-                    .AsTracking()
-                    .Where(x => x.Sr == request.Sr)
-                    .ToListAsync(ct);
-
-                foreach (var batch in batches)
-                {
-                    batch.Srapproved = true;
-                    batch.Srapprdate = DateTime.UtcNow;
-                }
-
-                await dbContext.SaveChangesAsync(ct);
-
-                return new SuccessResponse<SyncSrApprovalResponse>(
-                      new SyncSrApprovalResponse
-                      {
-                          Appr = true,
-                          Msg = $"{batches.Count} batch(es) updated"
-                      });
+                parsedDate = dt;
             }
 
-            return new SuccessResponse<SyncSrApprovalResponse>(
-                new SyncSrApprovalResponse { Appr = false,  Msg = "No changes required, Approval status already synchronized"});
+            bool isApproved = oracle.APPR == 1;
+
+            var response = new SyncSrApprovalResponse
+            {
+                Appr = isApproved,
+                Date = parsedDate
+            };
+
+            var batches = await dbContext.Batches
+                .AsTracking()
+                .Where(x => x.Sr == request.Sr)
+                .ToListAsync(ct);
+
+            foreach (var batch in batches)
+            {
+                batch.Srapproved = isApproved;
+                batch.Srapprdate = parsedDate;
+            }
+
+            await dbContext.SaveChangesAsync(ct);
+
+            response.Msg = $"{batches.Count} batch(es) updated";
+
+            return new SuccessResponse<SyncSrApprovalResponse>(response);
         }
         catch (Exception ex)
         {

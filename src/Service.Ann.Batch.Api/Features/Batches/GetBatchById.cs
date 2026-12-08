@@ -4,6 +4,7 @@ using MediatR;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Service.Ann.Batch.Api.Application.Wrappers;
+using Service.Ann.Batch.Api.Domain.Dtos.Batches;
 using Service.Ann.Batch.Api.Domain.Entities;
 using Service.Ann.Batch.Api.Infrastructure.Persistence;
 
@@ -18,7 +19,7 @@ namespace Service.Ann.Batch.Api.Features.Batches;
 /// Batch unique identifier
 /// </param>
 public record GetBatchByIdQuery(Guid Id)
-    : IRequest<SuccessResponse<GetBatchByIdResponse>>;
+    : IRequest<SuccessResponse<BatchDto>>;
 
 #endregion
 
@@ -42,61 +43,8 @@ public sealed class GetBatchByIdMappingProfile : Profile
 {
     public GetBatchByIdMappingProfile()
     {
-        CreateMap<BatchEntity, GetBatchByIdResponse>();
+        CreateMap<BatchEntity, BatchDto>();
     }
-}
-
-#endregion
-
-#region RESPONSE
-/// <summary>
-/// Batch record response by Id
-/// </summary>
-public class GetBatchByIdResponse
-{
-    public Guid Id { get; set; }
-    public DateTime BatchDate { get; set; }
-
-    public string Fo { get; set; } = "";
-    public string Item { get; set; } = "";
-    public string School { get; set; } = "";
-
-    public string StudentName { get; set; } = "";
-    public string? StudentLastName { get; set; }
-
-    public string Sr { get; set; } = "";
-    public bool? Srapproved { get; set; }
-    public DateTime? Srapprdate { get; set; }
-    public string Magento { get; set; } = "";
-    public string Po { get; set; } = "";
-
-    public string Uuid { get; set; } = "";
-
-    public string? ShipTracking { get; set; }
-    public string? ShipMethod { get; set; }
-    public DateTime? ShipDate { get; set; }
-
-    public string? AddressName { get; set; }
-    public string? ShipAddress { get; set; }
-    public string? ShipAddress2 { get; set; }
-    public string? ShipAddress3 { get; set; }
-
-    public string? ShipCity { get; set; }
-    public string? ShipState { get; set; }
-    public string? ShipCode { get; set; }
-
-    public decimal? OrderTotal { get; set; }
-    public decimal? Payments { get; set; }
-    public decimal? BalanceDue { get; set; }
-
-    public DateTime? DeliveryDate { get; set; }
-    public DateTime? BookDate { get; set; }
-    public string? Files { get; set; }
-    public DateTime? FilesDate { get; set; }
-
-    public string? Priority { get; set; }
-    public string? Status { get; set; }
-    public int? quantity { get; set; }
 }
 
 #endregion
@@ -112,7 +60,7 @@ public class GetBatchByIdController(IMediator mediator) : ControllerBase
     /// Get batch record by Id
     /// </summary>
     [HttpGet("{id}")]
-    [ProducesResponseType(typeof(SuccessResponse<GetBatchByIdResponse>), StatusCodes.Status200OK)]
+    [ProducesResponseType(typeof(SuccessResponse<BatchDto>), StatusCodes.Status200OK)]
     public async Task<IActionResult> Get(
         [FromRoute] Guid id,
         CancellationToken ct)
@@ -132,9 +80,9 @@ public sealed class GetBatchByIdHandler(
     AppDbContext dbContext,
     IMapper mapper,
     ILogger<GetBatchByIdHandler> logger)
-    : IRequestHandler<GetBatchByIdQuery, SuccessResponse<GetBatchByIdResponse>>
+    : IRequestHandler<GetBatchByIdQuery, SuccessResponse<BatchDto>>
 {
-    public async Task<SuccessResponse<GetBatchByIdResponse>> Handle(
+    public async Task<SuccessResponse<BatchDto>> Handle(
         GetBatchByIdQuery request,
         CancellationToken ct)
     {
@@ -150,14 +98,14 @@ public sealed class GetBatchByIdHandler(
             {
                 logger.LogWarning("Batch with Id {Id} not found", request.Id);
 
-                return new SuccessResponse<GetBatchByIdResponse>(
-                    data: null,
+                return new SuccessResponse<BatchDto>(
+                    data: null!,
                     message: "Batch not found");
             }
 
-            var result = mapper.Map<GetBatchByIdResponse>(entity);
+            var result = mapper.Map<BatchDto>(entity);
 
-            return new SuccessResponse<GetBatchByIdResponse>(
+            return new SuccessResponse<BatchDto>(
                 result,
                 "Batch retrieved successfully");
         }

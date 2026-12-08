@@ -7,8 +7,11 @@ public class BatchDashboardItemDto
     public DateTime BatchDate { get; set; }
 
     public string Fo { get; set; } = "";
+    public int? FoLineNum { get; set; }
     public string Item { get; set; } = "";
+    public string? ItemBaan { get; set; } = "";
     public string School { get; set; } = "";
+    public decimal? SchoolNum { get; set; }
     public string StudentName { get; set; } = "";
     public string? StudentLastName { get; set; }
 

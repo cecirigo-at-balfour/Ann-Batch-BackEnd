@@ -102,7 +102,7 @@ public sealed class UpdateBatchShippingBulkHandler(
                     continue;
                 }
 
-                
+
                 var response = await client.GetAsync(
                     $"{_AS400BaseUrl}/shipping-detail/{fo}",
                     ct);
@@ -136,7 +136,7 @@ public sealed class UpdateBatchShippingBulkHandler(
                 var first = items.First();
 
                 var validItems = new[]
-                { "GRETADLAB","GPHOTO","GDGTL" };
+                { "GRETADLAB","GPHOTO","GDGTL", "GTYN STAN" };
 
                 entity.Item = string.Join(", ",
                     items
@@ -154,12 +154,12 @@ public sealed class UpdateBatchShippingBulkHandler(
                 entity.ShipAddress3 = first.AddressLine3;
 
                 entity.School = first.SchoolName;
+                entity.SchoolNum = first.SchoolNum;
                 entity.ShipCity = first.City;
                 entity.ShipState = first.State;
                 entity.ShipCode = first.ZipCode;
-
                 entity.ShipDate = first.ShippingDt;
-                entity.CustomerTrackingNumber = first.CustomerTrackingNumber;
+            // entity.CustomerTrackingNumber = first.CustomerTrackingNumber;
 
                 entity.StudentName = first.FullName;
                 entity.StudentLastName = first.LastName;

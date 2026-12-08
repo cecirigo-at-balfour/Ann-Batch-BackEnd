@@ -2,7 +2,7 @@
 
 public class Announcement
 {
-    public decimal FoOrder { get; set; }
+    public decimal FoOrder { get; set; }    
     public string OrdSts { get; set; } = string.Empty;
     public string MfgPlanner { get; set; } = string.Empty;
     public decimal BookDt { get; set; }
@@ -20,7 +20,7 @@ public class Announcement
     public string PaymentTerm { get; set; } = string.Empty;
     public decimal Surrogate { get; set; }
     public string SchoolState { get; set; } = string.Empty;
-    public string SchoolNum { get; set; } = string.Empty;
+    public decimal? SchoolNum { get; set; } 
     public string SellingStore { get; set; } = string.Empty;
     public decimal SellingLn { get; set; }
     public string BillingStore { get; set; } = string.Empty;

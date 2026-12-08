@@ -23,7 +23,7 @@ builder.Services.AddCors(options =>
     options.AddPolicy("AllowReact", policy =>
     {
         policy
-            .WithOrigins("http://localhost:3000", "http://ann-batch.corp-inet.com")
+            .WithOrigins("http://localhost:3000", "http://ann-batch.corp-inet.com", "http://localhost", "http://10.56.30.224", "http://mer-iberica068")
             .AllowAnyHeader()
             .AllowAnyMethod();
     });

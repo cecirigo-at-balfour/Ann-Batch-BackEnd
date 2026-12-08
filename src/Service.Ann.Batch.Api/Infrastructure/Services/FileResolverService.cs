@@ -11,57 +11,47 @@ public class FileResolverService : IFileResolverService
         string fo,
         string item)
     {
-        var directories = new List<string>();
+        var cleanFo = fo?.Trim() ?? string.Empty;
+        var cleanItem = item?.Trim() ?? string.Empty;
 
-        directories.Add(_batchSettings.DefaultDirectory);
+        if (string.IsNullOrWhiteSpace(cleanFo))
+            return (string.Empty, null);
 
-        if (item.Contains(
+        var directory = _batchSettings.DefaultDirectory;
+
+        if (cleanItem.Contains(
             "GRETADLAB DGTL",
             StringComparison.OrdinalIgnoreCase))
         {
-            directories.Add(_batchSettings.AdLabDirectory);
+            directory = _batchSettings.AdLabDirectory;
         }
-
-        if (item.Contains(
-            "PERSONAL",
+        else if (cleanItem.Contains(
+            "GPERNCD DGT",
             StringComparison.OrdinalIgnoreCase))
         {
-            directories.Add(_batchSettings.PersonalNoteDirectory);
+            directory = _batchSettings.PersonalNoteDirectory;
         }
-
-        if (item.Contains(
+        else if (cleanItem.Contains(
             "GPHOTO CON",
             StringComparison.OrdinalIgnoreCase))
         {
-            directories.Add(_batchSettings.ContAdLabDirectory);
+            directory = _batchSettings.ContAdLabDirectory;
         }
 
-        var matches = new List<FileInfo>();
+        if (string.IsNullOrWhiteSpace(directory))
+            return (string.Empty, null);
 
-        foreach (var dir in directories)
-        {
-
-            if (string.IsNullOrWhiteSpace(dir))
-                continue;
-
-
-            var filesFound = Directory.EnumerateFiles(dir)
-                .Where(f => Path.GetFileName(f)
-                    .Contains(fo, StringComparison.OrdinalIgnoreCase))
-                .Select(f => new FileInfo(f));
-
-            matches.AddRange((IEnumerable<FileInfo>)filesFound);
-        }
-
-        matches = matches
+        var matches = Directory.EnumerateFiles(directory)
+            .Where(f => Path.GetFileName(f)
+                .Contains(cleanFo, StringComparison.OrdinalIgnoreCase))
+            .Select(f => new FileInfo(f))
             .OrderBy(f => f.CreationTime)
             .ToList();
 
         return (
-            string.Join("; ", 
+            string.Join("; ",
             matches.Select(f => f.FullName)),
             matches.FirstOrDefault()?.CreationTime
-
         );
     }
     

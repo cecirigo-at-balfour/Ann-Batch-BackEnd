@@ -77,15 +77,18 @@ public class GetBatchesResponse
     public DateTime BatchDate { get; set; }
 
     public string Fo { get; set; } = "";
+    public int? FoLineNum { get; set; }
     public string Item { get; set; } = "";
+    public string? ItemBaan { get; set; } = "";
     public string School { get; set; } = "";
-
+    public decimal? SchoolNum { get; set; }
     public string StudentName { get; set; } = "";
     public string? StudentLastName { get; set; }
 
     public string Sr { get; set; } = "";
     public bool? Srapproved { get; set; }
     public DateTime? Srapprdate { get; set; }
+    public DateTime? As400appdate { get; set; }
     public string Magento { get; set; } = "";
     public string Po { get; set; } = "";
 
@@ -94,14 +97,13 @@ public class GetBatchesResponse
     public string? ShipTracking { get; set; }
     public string? ShipMethod { get; set; }
     public DateTime? ShipDate { get; set; }
-
-
     public string? Files { get; set; }
     public DateTime? FilesDate { get; set; }
 
     public string? Priority { get; set; }
     public string? Status { get; set; }
     public int? Quantity { get; set; }
+    public string? Problem { get; set; }
 }
 
 #endregion

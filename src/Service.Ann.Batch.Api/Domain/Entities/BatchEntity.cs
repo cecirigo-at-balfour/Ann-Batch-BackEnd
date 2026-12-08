@@ -5,20 +5,28 @@ public class BatchEntity : GenericAuditEntity
     public DateTime BatchDate { get; set; }
 
     public string Fo { get; set; } = "";
+    public int? FoLineNum { get; set; }
     public string Item { get; set; } = "";
+    public string? ItemBaan { get; set; } = "";
     public string School { get; set; } = "";
+    public decimal? SchoolNum { get; set; }
     public string StudentName { get; set; } = "";
     public string? StudentLastName { get; set; }
 
     public string Sr { get; set; } = "";
     public bool? Srapproved { get; set; }
     public DateTime? Srapprdate { get; set; }
+
+    public DateTime? As400appdate { get; set; }
+
+    public DateTime? Apprequestdate { get; set; }
+
+    public Boolean? Themes { get; set; }
+    public Boolean? StockType { get; set; }
+    public Boolean? GradprodItems { get; set; }
     public string Magento { get; set; } = "";
     public string Po { get; set; } = "";
     public string Uuid { get; set; } = "";
-
-    public string? CustomerTrackingNumber { get; set; }
-
     public string? ShipTracking { get; set; }
     public string? ShipMethod { get; set; }
     public DateTime? ShipDate { get; set; }
@@ -47,6 +55,9 @@ public class BatchEntity : GenericAuditEntity
     public decimal? Payments { get; set; }
     public decimal? BalanceDue { get; set; }
     public int? Quantity { get; set; }
-
+    public string? Comments { get; set; }
+    public string? Responsible { get; set; }
+    public string? Problem { get; set; }
+  
     //  public virtual IEnumerable<Annfile>AnnFiles { get; set; }
 }

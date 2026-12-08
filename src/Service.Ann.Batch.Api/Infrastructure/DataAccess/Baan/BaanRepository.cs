@@ -4,7 +4,7 @@ using Oracle.ManagedDataAccess.Client;
 namespace Service.Ann.Batch.Api.Infrastructure.DataAccess.Baan;
 public interface IBaanRepository
 {
-    Task<BaanBatchDto> GetBatchDataAsync(string fo, CancellationToken ct);
+    Task<BaanBatchDto> GetBatchDataAsync(string fo, int foline, CancellationToken ct);
 }
 
 public sealed class BaanRepository : IBaanRepository
@@ -25,6 +25,7 @@ public sealed class BaanRepository : IBaanRepository
 
     public async Task<BaanBatchDto> GetBatchDataAsync(
         string fo,
+        int foline,
         CancellationToken ct)
     {
         return await Task.Run(() =>
@@ -41,11 +42,12 @@ public sealed class BaanRepository : IBaanRepository
             using var cmd = conn.CreateCommand();
 
             cmd.CommandText = @"
-                SELECT T$SRNO, T$REF2, T$PDNO
+                SELECT T$SRNO,T$REF2,T$PDNO,T$QNTY,T$LINE,T$ITEM
                 FROM TTMXCH402100
-                WHERE T$FONO = :fo AND ROWNUM = 1";
+                WHERE T$FONO = :fo AND T$LINE = :foline";
 
             cmd.Parameters.Add(":fo", OracleDbType.Varchar2).Value = fo;
+            cmd.Parameters.Add(":foline", OracleDbType.Int32).Value = foline;
             Console.WriteLine(fo);
 
             using var reader = cmd.ExecuteReader();
@@ -56,7 +58,8 @@ public sealed class BaanRepository : IBaanRepository
                 {
                     Sr = reader["T$SRNO"]?.ToString()?.Trim() ?? "",
                     Magento = reader["T$REF2"]?.ToString()?.Trim() ?? "",
-                    Po = reader["T$PDNO"]?.ToString()?.Trim() ?? ""
+                    Po = reader["T$PDNO"]?.ToString()?.Trim() ?? "",
+                    Item = reader["T$ITEM"]?.ToString()?.Trim() ?? ""
                 };
             }
 

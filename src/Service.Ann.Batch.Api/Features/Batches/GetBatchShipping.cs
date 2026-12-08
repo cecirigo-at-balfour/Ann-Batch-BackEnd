@@ -6,6 +6,7 @@ using Microsoft.Extensions.Options;
 using Service.Ann.Batch.Api.Application.Wrappers;
 using Service.Ann.Batch.Api.Converters;
 using Service.Ann.Batch.Api.Domain.Dtos.As400;
+using Service.Ann.Batch.Api.Domain.Entities;
 using Service.Ann.Batch.Api.Infrastructure.Configuration;
 using Service.Ann.Batch.Api.Infrastructure.Persistence;
 using System.Text.Json;
@@ -16,7 +17,7 @@ namespace Service.Ann.Batch.Api.Features.Batch;
 #region COMMAND
 
 public record GetBatchShippingCommand(string Fo)
-    : IRequest<SuccessResponse<string>>;
+    : IRequest<SuccessResponse<BatchEntity>>;
 
 #endregion
 
@@ -76,11 +77,11 @@ public sealed class GetBatchShippingHandler(
     IHttpClientFactory httpClientFactory,
     ILogger<GetBatchShippingHandler> logger,
     IOptions<ApiSettings> apiSettings)
-    : IRequestHandler<GetBatchShippingCommand, SuccessResponse<string>>
+    : IRequestHandler<GetBatchShippingCommand, SuccessResponse<BatchEntity>>
 {
     private string _ApiKey = "gEIKqr1fWertQhg2Rm5LGzc3Qxl5uNoA_gEIKqr1fWertQhg2Rm5LGzc3Qxl5uNoA-SeG";
     private readonly string _AS400BaseUrl = apiSettings.Value.AS400BaseUrl;
-    public async Task<SuccessResponse<string>> Handle(
+    public async Task<SuccessResponse<BatchEntity>> Handle(
         GetBatchShippingCommand request,
         CancellationToken ct)
     {
@@ -122,7 +123,7 @@ public sealed class GetBatchShippingHandler(
 
         // ✅ Combinar múltiples items
         var validItems = new[]
-        { "GRETADLAB","GPHOTO","GDGTL"};
+        { "GRETADLAB","GPHOTO","GDGTL","GTYN STAN"};
 
         entity.Item = string.Join(", ",
             items
@@ -142,13 +143,13 @@ public sealed class GetBatchShippingHandler(
         entity.ShipAddress3 = first.AddressLine3;
 
         entity.School = first.SchoolName;
+        entity.SchoolNum = first.SchoolNum;
         entity.ShipCity = first.City;
         entity.ShipState = first.State;
         entity.ShipCode = first.ZipCode;
 
         entity.ShipDate = first.ShippingDt;
-        entity.CustomerTrackingNumber = first.CustomerTrackingNumber;
-
+       
         // ✅ Opcional: nombre completo
         entity.StudentName = first.FullName;
         entity.StudentLastName = first.LastName;
@@ -163,8 +164,8 @@ public sealed class GetBatchShippingHandler(
             "Shipping updated for FO {Fo}",
             request.Fo);
 
-        return new SuccessResponse<string>(
-            "Success",
+        return new SuccessResponse<BatchEntity>(
+            entity,
             "Shipping updated successfully");
     }
 }

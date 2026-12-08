@@ -20,7 +20,7 @@ public class AnnouncementDto
     public string PaymentTerm { get; set; } = string.Empty;
     public decimal Surrogate { get; set; }
     public string SchoolState { get; set; } = string.Empty;
-    public string SchoolNum { get; set; } = string.Empty;
+    public decimal? SchoolNum { get; set; }
     public string SellingStore { get; set; } = string.Empty;
     public decimal SellingLn { get; set; }
     public string BillingStore { get; set; } = string.Empty;

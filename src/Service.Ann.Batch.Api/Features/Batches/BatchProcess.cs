@@ -124,15 +124,25 @@ public sealed class ProcessBatchHandler(AppDbContext dbContext,IBaanRepository b
                     continue;
 
                 string fo = line.Substring(0, 8).Trim();
-                string school = fields.ElementAtOrDefault(1) ?? "";
-                string student = fields.ElementAtOrDefault(3) ?? "";
-                string item = fields.ElementAtOrDefault(5) ?? "";
+                string rawSchool = fields.ElementAtOrDefault(1) ?? "";
+                var lineMatch = Regex.Match(rawSchool, @"^\d{1,2}");
+                int foline = lineMatch.Success ? int.Parse(lineMatch.Value) : 0;
+                string school = lineMatch.Success
+                    ? rawSchool.Substring(lineMatch.Length).Trim()
+                    : rawSchool;
 
-                var dto = await baanRepository.GetBatchDataAsync(fo, ct);
+                string student = fields.ElementAtOrDefault(3) ?? "";
+                int dateIndex = Array.FindIndex(fields, f => Regex.IsMatch(f, @"^1\d{6}$"));
+                string item = dateIndex > 0
+                    ? fields[dateIndex - 1].Trim()
+                    : (fields.ElementAtOrDefault(5) ?? "");
+
+                var dto = await baanRepository.GetBatchDataAsync(fo, foline, ct);
 
                 var entity = mapper.Map<BatchEntity>(dto);
 
                 entity.Fo = fo;
+                entity.FoLineNum = foline;
                 entity.School = school;
                 entity.StudentName = student;
                 entity.Item = item;
