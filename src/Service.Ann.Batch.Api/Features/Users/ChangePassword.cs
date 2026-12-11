@@ -87,6 +87,7 @@ public class ChangePasswordHandler(
         CancellationToken ct)
     {
         var user = await context.Users
+            .AsTracking()
             .FirstOrDefaultAsync(
                 x => x.Id == request.UserId &&
                      !x.IsDeleted,

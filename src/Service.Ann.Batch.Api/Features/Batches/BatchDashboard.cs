@@ -90,6 +90,7 @@ public class GetBatchDashboardHandler(
                 Fo = x.Fo,
                 FoLineNum = x.FoLineNum,
                 Item = x.Item,
+                Srapproved = x.Srapproved,
                 ItemBaan = x.ItemBaan,
                 School = x.School,
                 SchoolNum = x.SchoolNum,

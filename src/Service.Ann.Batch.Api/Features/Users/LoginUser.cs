@@ -88,22 +88,27 @@ public class LoginUserController(IMediator mediator)
 
 public class LoginUserHandler(
     AppDbContext context,
-    IJwtTokenGenerator jwtTokenGenerator)
+    IJwtTokenGenerator jwtTokenGenerator,
+    ILogger<LoginUserHandler> logger)
     : IRequestHandler<LoginUserCommand, LoginUserResponse>
 {
     public async Task<LoginUserResponse> Handle(
         LoginUserCommand request,
         CancellationToken ct)
     {
+        var username = request.Username.Trim();
+
         var user = await context.Users
             .AsNoTracking()
             .FirstOrDefaultAsync(
-                x => x.Username == request.Username &&
+                x => x.Username == username &&
                      !x.IsDeleted,
                 ct);
 
         if (user == null)
         {
+            logger.LogWarning("Login failed: user '{Username}' not found or deleted.", username);
+
             return new LoginUserResponse
             {
                 Success = false,
@@ -117,6 +122,8 @@ public class LoginUserHandler(
 
         if (!isValid)
         {
+            logger.LogWarning("Login failed: invalid password for user '{Username}' (Id: {UserId}).", username, user.Id);
+
             return new LoginUserResponse
             {
                 Success = false,

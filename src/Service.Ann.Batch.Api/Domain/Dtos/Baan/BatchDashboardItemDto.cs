@@ -9,6 +9,7 @@ public class BatchDashboardItemDto
     public string Fo { get; set; } = "";
     public int? FoLineNum { get; set; }
     public string Item { get; set; } = "";
+    public bool? Srapproved { get; internal set; }
     public string? ItemBaan { get; set; } = "";
     public string School { get; set; } = "";
     public decimal? SchoolNum { get; set; }
@@ -55,6 +56,7 @@ public class BatchDashboardItemDto
     public DateTime? ModifiedAt { get; set; }
     public bool IsDeleted { get; set; }
     public DateTime? DeletedAt { get; set; }
+   
 }
 
 

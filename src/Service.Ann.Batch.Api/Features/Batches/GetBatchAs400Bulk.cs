@@ -109,7 +109,8 @@ public sealed class GetBatchAs400BulkHandler(
                 entity.ShipMethod = result.Data.ShippingMthd;
                 entity.ShipDate = result.Data.ShippingDt;
 
-                if (string.IsNullOrWhiteSpace(entity.Status))
+                if (string.IsNullOrWhiteSpace(entity.Status) ||
+                    string.Equals(result.Data.OrdStsDescription?.Trim(), "Shipped", StringComparison.OrdinalIgnoreCase))
                 {
                     entity.Status = result.Data.OrdStsDescription;
                 }
