@@ -11,7 +11,7 @@ using System.Text.Json;
 
 namespace Service.Ann.Batch.Api.Features.Batches;
 
-public record GetBatchAs400BulkCommand(List<string> Fos)
+public record GetBatchAs400BulkCommand(List<Guid> Ids)
     : IRequest<SuccessResponse<string>>;
 
 public sealed class GetBatchAs400BulkValidator
@@ -19,13 +19,13 @@ public sealed class GetBatchAs400BulkValidator
 {
     public GetBatchAs400BulkValidator()
     {
-        RuleFor(x => x.Fos)
+        RuleFor(x => x.Ids)
             .NotEmpty()
-            .WithMessage("Fos list is required");
+            .WithMessage("Ids list is required");
 
-        RuleForEach(x => x.Fos)
-            .NotEmpty()
-            .WithMessage("FO cannot be empty");
+        RuleForEach(x => x.Ids)
+            .NotEqual(Guid.Empty)
+            .WithMessage("Id cannot be empty");
     }
 }
 
@@ -65,17 +65,24 @@ public sealed class GetBatchAs400BulkHandler(
         int notFound = 0;
         int failed = 0;
 
-        foreach (var fo in request.Fos)
+        foreach (var id in request.Ids)
         {
             try
             {
                 var entity = await dbContext.Batches
                     .AsTracking()
-                    .FirstOrDefaultAsync(x => x.Fo == fo, ct);
+                    .FirstOrDefaultAsync(x => x.Id == id, ct);
 
                 if (entity is null)
                 {
                     notFound++;
+                    continue;
+                }
+
+                var fo = entity.Fo.Trim();
+                if (string.IsNullOrWhiteSpace(fo))
+                {
+                    failed++;
                     continue;
                 }
 
@@ -112,7 +119,7 @@ public sealed class GetBatchAs400BulkHandler(
                 if (string.IsNullOrWhiteSpace(entity.Status) ||
                     string.Equals(result.Data.OrdStsDescription?.Trim(), "Shipped", StringComparison.OrdinalIgnoreCase))
                 {
-                    entity.Status = result.Data.OrdStsDescription;
+                    entity.Status = result.Data.OrdStsDescription?.Trim();
                 }
                 entity.LineStatus = result.Data.LineStatusDescription;
 
@@ -131,7 +138,7 @@ public sealed class GetBatchAs400BulkHandler(
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Error processing FO {Fo}", fo);
+                logger.LogError(ex, "Error processing Batch Id {Id}", id);
                 failed++;
             }
         }

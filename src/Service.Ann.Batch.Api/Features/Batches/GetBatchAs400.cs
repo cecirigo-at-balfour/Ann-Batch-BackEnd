@@ -14,8 +14,10 @@ namespace Service.Ann.Batch.Api.Features.Batch;
 
 #region COMMAND
 
-public record GetBatchAs400Command(string Fo)
-    : IRequest<SuccessResponse<string>>;
+public record GetBatchAs400Command(
+    string Fo,
+    int FoLineNum
+) : IRequest<SuccessResponse<string>>;
 
 #endregion
 
@@ -27,7 +29,12 @@ public sealed class GetBatchAs400Validator
     public GetBatchAs400Validator()
     {
         RuleFor(x => x.Fo)
-            .NotEmpty();
+            .NotEmpty()
+            .WithMessage("FO is required.");
+
+        RuleFor(x => x.FoLineNum)
+            .GreaterThan(0)
+            .WithMessage("FoLineNum is required.");
     }
 }
 
@@ -81,18 +88,23 @@ public sealed class GetBatchAs400Handler(
         GetBatchAs400Command request,
         CancellationToken ct)
     {
+        var fo = request.Fo.Trim();
+
         var entity = await dbContext.Batches
-            .FirstOrDefaultAsync(x => x.Fo == request.Fo, ct);
+            .AsTracking()
+            .FirstOrDefaultAsync(
+                x => x.Fo == fo && x.FoLineNum == request.FoLineNum,
+                ct);
 
         if (entity is null)
-            throw new Exception("FO not found");
+            throw new Exception($"Batch not found for FO {fo} and FoLineNum {request.FoLineNum}");
 
         var client = httpClientFactory.CreateClient();
 
         client.DefaultRequestHeaders.Add("x-api-key", _ApiKey);
 
         var response = await client.GetAsync(
-            $"{_AS400BaseUrl}/{request.Fo}",
+            $"{_AS400BaseUrl}/{fo}",
             ct);
         Console.WriteLine(response);
         if (!response.IsSuccessStatusCode)
@@ -116,7 +128,7 @@ public sealed class GetBatchAs400Handler(
         if (string.IsNullOrWhiteSpace(entity.Status) ||
             string.Equals(result.Data.OrdStsDescription?.Trim(), "Shipped", StringComparison.OrdinalIgnoreCase))
         {
-            entity.Status = result.Data.OrdStsDescription;
+            entity.Status = result.Data.OrdStsDescription?.Trim();
         }
 
         entity.LineStatus = result.Data.LineStatusDescription;
@@ -134,13 +146,13 @@ public sealed class GetBatchAs400Handler(
 
         Console.WriteLine(result.Data.ShipDt);
 
-        dbContext.Batches.Update(entity);
-
         await dbContext.SaveChangesAsync(ct);
 
         logger.LogInformation(
-            "Shipping updated for FO {Fo}",
-            request.Fo);
+            "Shipping updated for FO {Fo} and FoLineNum {FoLineNum} (Id: {Id})",
+            fo,
+            request.FoLineNum,
+            entity.Id);
 
         return new SuccessResponse<string>(
             "Success",

@@ -20,7 +20,7 @@ public class BatchResponse
 }
 
 public record UpdateBatchShippingBulkCommand(
-    List<string> fos
+    List<Guid> Ids
 ) : IRequest<SuccessResponse<string>>;
 
 public class UpdateBatchShippingBulkValidator
@@ -28,19 +28,13 @@ public class UpdateBatchShippingBulkValidator
 {
     public UpdateBatchShippingBulkValidator()
     {
-        RuleFor(x => x.fos)
+        RuleFor(x => x.Ids)
             .NotEmpty()
-            .WithMessage("At least one FO is required");
+            .WithMessage("At least one Id is required");
 
-        RuleForEach(x => x.fos)
-
-                .Must(fo =>
-                {
-                    Console.WriteLine($"FO recibido: '{fo}'");
-                    return !string.IsNullOrWhiteSpace(fo);
-                })
-
-            .NotEmpty();
+        RuleForEach(x => x.Ids)
+            .NotEqual(Guid.Empty)
+            .WithMessage("Id cannot be empty");
     }
 }
 
@@ -88,17 +82,24 @@ public sealed class UpdateBatchShippingBulkHandler(
         int successCount = 0;
         var errors = new List<string>();
 
-        foreach (var fo in request.fos)
+        foreach (var id in request.Ids)
         {
             try
             {
                 var entity = await dbContext.Batches
                     .AsTracking()
-                    .FirstOrDefaultAsync(x => x.Fo == fo, ct);
+                    .FirstOrDefaultAsync(x => x.Id == id, ct);
 
                 if (entity is null)
                 {
-                    errors.Add($"FO {fo} not found");
+                    errors.Add($"Batch {id} not found");
+                    continue;
+                }
+
+                var fo = entity.Fo.Trim();
+                if (string.IsNullOrWhiteSpace(fo))
+                {
+                    errors.Add($"Batch {id} has no FO");
                     continue;
                 }
 
@@ -136,7 +137,7 @@ public sealed class UpdateBatchShippingBulkHandler(
                 var first = items.First();
 
                 var validItems = new[]
-                { "GRETADLAB","GPHOTO","GDGTL", "GTYN STAN" };
+                { "GRETADLAB","GPHOTO","GDGTL","GPERNCD DGT" };
 
                 entity.Item = string.Join(", ",
                     items
@@ -164,12 +165,17 @@ public sealed class UpdateBatchShippingBulkHandler(
                 entity.StudentName = first.FullName;
                 entity.StudentLastName = first.LastName;
 
+                if (!string.IsNullOrWhiteSpace(first.TrackingNumber))
+                {
+                    entity.Status = "Shipped";
+                }
+
                 successCount++;
             }
             catch (Exception ex)
             {
-                logger.LogError(ex, "Error processing FO {Fo}", fo);
-                errors.Add($"Error on FO {fo}");
+                logger.LogError(ex, "Error processing Batch Id {Id}", id);
+                errors.Add($"Error on Batch {id}");
             }
         }
 

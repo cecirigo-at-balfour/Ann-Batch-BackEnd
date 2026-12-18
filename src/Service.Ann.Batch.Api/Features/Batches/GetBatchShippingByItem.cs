@@ -165,6 +165,11 @@ public sealed class GetBatchShippingByItemHandler(
             entity.StudentName = matchedItem.FullName;
             entity.StudentLastName = matchedItem.LastName;
 
+            if (!string.IsNullOrWhiteSpace(matchedItem.TrackingNumber))
+            {
+                entity.Status = "Shipped";
+            }
+
             dbContext.Batches.Update(entity);
             await dbContext.SaveChangesAsync(ct);
         }

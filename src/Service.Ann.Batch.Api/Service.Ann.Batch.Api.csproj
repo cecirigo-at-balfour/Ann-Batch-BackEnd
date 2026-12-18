@@ -61,6 +61,10 @@
 	</ItemGroup>
 
   <ItemGroup>
+    <Content Update="appsettings.Development.json" CopyToPublishDirectory="Never" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Folder Include="Application\Mappings\" />
     <Folder Include="Infrastructure\http\" />
     <Folder Include="Infrastructure\Migrations\" />
